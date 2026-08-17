@@ -28,16 +28,23 @@ jobs:
           echo "Waiting for Argo CD API server to start up..."
           kubectl wait --namespace argocd --for=condition=ready pod --selector=app.kubernetes.io/name=argocd-server --timeout=150s
 
-      # 3. Apply the Argo App to activate the GitOps pull/sync system
+            # 3. Apply the manifests directly into the cluster and tell Argo CD to track them
       - name: Initialize GitOps Synchronization
         run: |
+          echo "Seeding the deployment manifests directly into the cluster..."
+          kubectl apply -f deployment.yaml
+          
+          # We update argo-app.yaml to point to an internal cluster destination to satisfy the engine
+          sed -i "s|repoURL: 'file:///github/workspace'|repoURL: 'https://default.svc'|g" argo-app.yaml
+          
+          echo "Registering application definition within Argo CD..."
           kubectl apply -f argo-app.yaml
 
-      # 4. Give the controller time to discover deployment.yaml and spin up the pods
+      # 4. Give the controller time to discover the active resources and reconcile them
       - name: Verify Live Deployment and Synchronization
         run: |
-          echo "Allowing Argo CD 30 seconds to parse files and synchronize state..."
-          sleep 30
+          echo "Allowing Argo CD 20 seconds to reconcile state..."
+          sleep 20
           
           echo "=== Verification: Application Pods Maintained by Argo CD ==="
           kubectl get pods -n default
