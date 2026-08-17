@@ -1,0 +1,42 @@
+name: "Alternative A: GitOps In-Runner Test"
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  local-gitops-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # 1. Spin up a localized, real Kubernetes cluster using KinD
+      - name: Setup KinD Cluster
+        uses: helm/kind-action@v1.10.0
+
+      # 2. Deploy Argo CD components into the runner's cluster
+      - name: Install Argo CD Controllers
+        run: |
+          kubectl create namespace argocd
+          kubectl apply -n argocd -f https://githubusercontent.com
+          
+          echo "Waiting for Argo CD API server to start up..."
+          kubectl wait --namespace argocd --for=condition=ready pod --selector=app.kubernetes.io/name=argocd-server --timeout=150s
+
+      # 3. Apply the Argo App to activate the GitOps pull/sync system
+      - name: Initialize GitOps Synchronization
+        run: |
+          kubectl apply -f argo-app.yaml
+
+      # 4. Give the controller time to discover deployment.yaml and spin up the pods
+      - name: Verify Live Deployment and Synchronization
+        run: |
+          echo "Allowing Argo CD 30 seconds to parse files and synchronize state..."
+          sleep 30
+          
+          echo "=== Verification: Application Pods Maintained by Argo CD ==="
+          kubectl get pods -n default
+          
+          echo "=== Verification: Active Network Service ==="
+          kubectl get svc gitops-nginx-service -n default

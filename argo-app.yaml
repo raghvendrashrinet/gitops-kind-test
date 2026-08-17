@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: runner-gitops-demo
+  namespace: argocd
+spec:
+  project: default
+  source:
+    # Points to the local workspace folder inside the GitHub runner environment
+    repoURL: 'file:///github/workspace'
+    targetRevision: HEAD
+    path: '.' 
+  destination:
+    server: 'https://default.svc'
+    namespace: default
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
