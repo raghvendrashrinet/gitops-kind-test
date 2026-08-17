@@ -15,14 +15,20 @@ jobs:
       - name: Setup KinD Cluster
         uses: helm/kind-action@v1.10.0
 
-      # 2. Deploy Argo CD components into the runner's cluster
+            # 2. Deploy Argo CD components into the runner's cluster
       - name: Install Argo CD Controllers
         run: |
           kubectl create namespace argocd
-          kubectl apply -n argocd -f https://githubusercontent.com
+          
+          echo "Downloading Argo CD manifests with retries..."
+          curl -sSL --retry 5 --retry-delay 3 https://githubusercontent.com -o argocd-install.yaml
+          
+          echo "Applying manifests locally..."
+          kubectl apply -n argocd -f argocd-install.yaml
           
           echo "Waiting for Argo CD API server to start up..."
           kubectl wait --namespace argocd --for=condition=ready pod --selector=app.kubernetes.io/name=argocd-server --timeout=150s
+
 
       # 3. Apply the Argo App to activate the GitOps pull/sync system
       - name: Initialize GitOps Synchronization
