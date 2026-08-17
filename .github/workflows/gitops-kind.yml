@@ -17,12 +17,13 @@ jobs:
 
             # 2. Deploy Argo CD components into the runner's cluster
             # 2. Deploy Argo CD components using the local repository manifest
+            # 2. Deploy Argo CD components using the local repository manifest
       - name: Install Argo CD Controllers
         run: |
           kubectl create namespace argocd
           
-          echo "Applying local manifest to bypass runner DNS limitations..."
-          kubectl apply -n argocd -f argocd-install.yaml
+          echo "Applying local manifest using server-side apply to bypass annotation limits..."
+          kubectl apply --server-side=true -n argocd -f argocd-install.yaml
           
           echo "Waiting for Argo CD API server to start up..."
           kubectl wait --namespace argocd --for=condition=ready pod --selector=app.kubernetes.io/name=argocd-server --timeout=150s
